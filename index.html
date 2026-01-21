@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>The Voyages of Alfie: Immunology Lab 1</title>
+<style>
+    /* =========================================
+       THEME: BUGFIXED FINAL (High Contrast Void)
+       ========================================= */
+    :root {
+        --bg-color: #000000; 
+        
+        /* Palette */
+        --primary-color: #a55a00;   
+        --secondary-color: #5e8c85; /* Turquoise Tint */
+        --accent-color: #b96f6f;    /* Pastel Red */
+        --text-color: #5e8c85;      
+        --accent-blue: #a0e0ff;     
+
+        --font-main: "Consolas", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        background: var(--bg-color);
+        color: var(--text-color);
+        font-family: var(--font-main);
+        height: 100vh;
+        width: 100vw;
+        overflow: hidden;
+        position: relative;
+    }
+
+    /* SCANLINE */
+    body::after {
+        content: "";
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: repeating-linear-gradient(
+            0deg,
+            rgba(0, 0, 0, 0.3) 0px,
+            rgba(0, 0, 0, 0.3) 1px,
+            transparent 1px,
+            transparent 2px
+        );
+        pointer-events: none; z-index: 9999;
+    }
+
+    .hidden { display: none !important; }
+    
+    /* --- SCREENS --- */
+    .screen {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        display: none; opacity: 0; transition: opacity 0.5s ease;
+        background: transparent; z-index: 10;
+        flex-direction: column; justify-content: center; align-items: center;
+    }
+    .screen.active { display: flex; opacity: 1; }
+
+    /* --- INTRO --- */
+    #intro-layer {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10000;
+        display: flex; justify-content: center; align-items: center;
+        background: var(--bg-color);
+    }
+    
+    .production-text {
+        font-size: 1.4rem; letter-spacing: 2px; color: #ccc;
+        text-transform: uppercase; font-weight: bold; white-space: nowrap;
+        animation: matrixDissolve 6s ease-in-out forwards;
+    }
+
+    @keyframes matrixDissolve {
+        0% { opacity: 0; transform: scale(0.9); filter: blur(0px); color: #888; }
+        20% { opacity: 1; transform: scale(1); filter: blur(0px); color: #fff; }
+        65% { opacity: 1; transform: scale(1.05); color: var(--secondary-color); filter: blur(0px); }
+        100% { opacity: 0; transform: scale(2.5); letter-spacing: 20px; filter: blur(10px); color: #00ffaa; } 
+    }
+
+    /* --- MENU UI --- */
+    .menu-container {
+        display: flex; flex-direction: column; align-items: center;
+        text-align: center; z-index: 20; position: relative;
+    }
+
+    .title-lab-name {
+        font-size: 1.5rem; letter-spacing: 0.15em; text-transform: uppercase;
+        color: var(--secondary-color); text-shadow: 0 0 4px var(--secondary-color);
+        opacity: 0.9; margin-bottom: 60px;
+    }
+
+    .title-game-name {
+        font-size: 3.5rem; letter-spacing: 0.1em; text-transform: uppercase;
+        color: var(--accent-color);
+        text-shadow: 0 0 10px rgba(185, 111, 111, 0.4); 
+        font-weight: 900; margin-bottom: 60px;
+    }
+
+    input.cyber-input {
+        background: transparent; border: none; 
+        border-bottom: 2px solid var(--secondary-color);
+        color: var(--secondary-color); font-family: var(--font-main); 
+        font-size: 1.5rem; width: 300px; padding: 10px; 
+        text-align: center; outline: none; text-transform: uppercase;
+        margin-bottom: 50px; 
+    }
+    input.cyber-input::placeholder { color: #333; }
+
+    .btn {
+        background-color: var(--secondary-color); 
+        border: 2px solid var(--secondary-color); 
+        color: #000;
+        padding: 15px 50px; font-size: 1.3rem; font-family: var(--font-main);
+        font-weight: 900; border-radius: 15px; cursor: pointer;
+        transition: all 0.2s ease; 
+        box-shadow: 0 0 8px var(--secondary-color);
+        text-transform: uppercase; letter-spacing: 0.1em;
+    }
+    .btn:hover { transform: scale(1.05); background-color: #7abeb5; box-shadow: 0 0 20px var(--secondary-color); }
+
+    /* --- PARTICLES --- */
+    #smoke-container {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        z-index: 1; pointer-events: none; overflow: hidden;
+    }
+    .story-particle {
+        position: absolute; font-family: var(--font-main); font-weight: bold;
+        font-size: 0.9rem; opacity: 0; animation: orbitalDrift 30s linear forwards;
+        white-space: nowrap;
+    }
+    @keyframes orbitalDrift {
+        0% { opacity: 0; transform: translate(0, 0) scale(0.8) rotate(0deg); }
+        10% { opacity: 0.6; filter: blur(0px); }
+        100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.5) rotate(var(--rot)); filter: blur(4px); }
+    }
+
+    /* --- LAB UI --- */
+    .hud-bar {
+        position: absolute; top: 20px; left: 25px; right: 25px;
+        border-radius: 10px; border: 2px solid var(--secondary-color);
+        background: rgba(0,0,0,0.8); padding: 15px 25px;
+        display: flex; justify-content: space-between; align-items: center;
+        color: var(--text-color); text-shadow: 0 0 3px var(--text-color);
+        box-shadow: 0 0 8px var(--secondary-color); z-index: 100;
+    }
+    .hud-title { font-weight: bold; font-size: 1.2rem; color: var(--accent-color); }
+    .hud-status { font-size: 1rem; opacity: 0.8; }
+
+    .viewport { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+    
+    #tooltip-panel {
+        position: absolute; top: 100px; left: 25px; width: 300px;
+        border: 1px solid var(--accent-blue); background: rgba(0, 10, 20, 0.95);
+        padding: 15px; font-size: 0.9rem; color: #ccc;
+        display: none; z-index: 200; pointer-events: none;
+        box-shadow: 0 0 10px var(--accent-blue); border-radius: 5px;
+    }
+    .tt-head { color: var(--accent-blue); font-weight: bold; margin-bottom: 5px; border-bottom: 1px solid #444; }
+
+    .control-bar {
+        position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+        width: 800px; text-align: center; z-index: 200; display: flex; flex-direction: column; gap: 15px;
+    }
+    .log-box {
+        background: rgba(0,0,0,0.9); border: 1px solid var(--secondary-color);
+        color: var(--text-color); padding: 15px; font-size: 0.95rem;
+        height: 120px; overflow-y: auto; text-align: left; font-family: var(--font-main);
+        border-radius: 8px; display: flex; flex-direction: column-reverse;
+    }
+    .log-entry { border-bottom: 1px solid #222; padding: 4px 0; }
+    .timestamp { color: #888; margin-right: 10px; font-size: 0.8rem; }
+
+    /* --- STAGE --- */
+    #tissue-stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    
+    .layer { position: absolute; width: 100%; opacity: 0; transition: opacity 2s ease-in; pointer-events: none; }
+    .epidermis { top: 0; height: 20%; display: flex; flex-direction: column; pointer-events: auto; }
+    
+    /* Increased Contrast for "The Void" Reveal */
+    .keratin-layer { height: 50%; display: flex; flex-wrap: wrap; background: #0a0a0a; }
+    .keratin-cell { width: 40px; height: 100%; border: 1px solid #222; background: #111; box-sizing: border-box; }
+    
+    .basal-row { height: 50%; display: flex; border-bottom: 3px solid var(--secondary-color); }
+    .basal-cell { flex: 1; background: #151515; border-right: 1px solid #222; border-radius: 5px 5px 0 0; }
+    
+    .dermis { top: 20%; height: 60%; }
+    
+    .vessel { bottom: 0; height: 20%; background: #2a0000; border-top: 3px solid #500; display: flex; transition: height 2s; }
+    .endothelium { position: absolute; top: -10px; width: 100%; height: 10px; display: flex; }
+    .endo-cell { flex: 1; background: #5d4037; border-right: 1px solid #3e2723; border-radius: 0 0 5px 5px; cursor: help; transition: margin 1s; }
+
+    /* Cells */
+    .cell { 
+        position: absolute; display: flex; justify-content: center; align-items: center; 
+        font-size: 0.75rem; font-weight: bold; border-radius: 50%; 
+        transition: all 1s; opacity: 0; box-shadow: 0 0 5px #000; z-index: 20; cursor: help;
+        border-width: 2px; border-style: solid; pointer-events: auto;
+    }
+    .cell:hover { transform: scale(1.2); z-index: 100; border-color: #fff !important; }
+    .macrophage { width: 60px; height: 60px; background: var(--accent-color); color: #000; border-color: #333; }
+    .mast { width: 35px; height: 35px; background: #8e24aa; border-color: #4a148c; }
+    .neutrophil { width: 40px; height: 40px; background: var(--secondary-color); color: #000; border-color: #fff; z-index: 30; }
+    .monocyte { width: 45px; height: 45px; background: #5e35b1; color: #fff; border-color: #fff; z-index: 30; }
+    .bacterium { width: 12px; height: 22px; background: var(--primary-color); border-radius: 4px; z-index: 25; pointer-events: auto; }
+    
+    .tlr-arm { position: absolute; width: 4px; background: #eee; transform-origin: bottom center; display: none; z-index: 15; border-radius: 2px; }
+    .cut-path { position: absolute; top: -50px; left: 45%; width: 0; height: 120%; background: rgba(50,0,0,0.8); z-index: 1; transition: width 0.5s; opacity: 0; }
+    
+    .molecule { position: absolute; width: 6px; height: 6px; border-radius: 50%; z-index: 40; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+    .histamine { background: #e91e63; }
+    .prostaglandin { background: #00bcd4; width: 8px; height: 8px; border-radius: 0; }
+    .chemokine { background: #ffeb3b; }
+    .opsonin { background: #fff; width: 4px; height: 4px; }
+    .pus-blob { position: absolute; width: 50px; height: 50px; background: #cddc39; border-radius: 50%; opacity: 0; filter: blur(5px); transition: opacity 1s; z-index: 5; }
+
+    .bio-label { position: absolute; color: #fff; background: rgba(0,0,0,0.8); border: 1px solid var(--secondary-color); padding: 2px 6px; font-size: 0.7rem; pointer-events: none; z-index: 300; animation: fadeUp 3s forwards; }
+    @keyframes fadeUp { 0% { opacity:0; transform: translateY(5px); } 100% { opacity:1; transform: translateY(0); } }
+
+</style>
+</head>
+<body>
+
+    <audio id="lab-music" loop><source src="cbd4ef3e-ef27-48fc-8351-ac9b3b5d8a29.mp3" type="audio/mpeg"></audio>
+
+    <div id="bootScreen" class="screen active">
+        <div class="menu-container">
+            <div class="title-lab-name">DR. MODALI LEARNING LABS</div>
+            <button class="btn" onclick="Engine.bootSystem()">INITIALIZE</button>
+        </div>
+    </div>
+
+    <div id="intro-layer" class="hidden">
+        <div class="production-text" id="prod-text">DR. MODALI LEARNING LABS PRODUCTIONS</div>
+    </div>
+
+    <div id="titleScreen" class="screen">
+        <div id="smoke-container"></div>
+        <div class="menu-container">
+            <div class="title-lab-name">IMMUNOLOGY LAB 1</div>
+            <div class="title-game-name">THE VOYAGES OF ALFIE</div>
+            <input type="text" class="cyber-input" placeholder="OPERATOR NAME" autocomplete="off">
+            <br>
+            <button class="btn" onclick="Engine.startLab()">START LAB</button>
+        </div>
+    </div>
+
+    <div id="labScreen" class="screen">
+        <div class="hud-bar">
+            <div class="hud-title">BIO-SCANNER ACTIVE</div>
+            <div class="hud-status">STEP: <span id="phase-display">VOID</span></div>
+        </div>
+        
+        <div id="tooltip-panel">
+            <div class="tt-head">UNKNOWN</div>
+            <div class="tt-body">Scanning...</div>
+        </div>
+
+        <div class="viewport">
+            <div id="tissue-stage">
+                <div class="layer epidermis" id="layer-epi">
+                    <div class="keratin-layer" id="keratin-row"></div>
+                    <div class="basal-row" id="basal-row"></div>
+                </div>
+                <div class="layer dermis" id="layer-dermis"></div>
+                <div class="layer vessel" id="layer-vessel">
+                    <div class="endothelium" id="endothelium"></div>
+                </div>
+                <div class="cut-path" id="cut-path"></div>
+            </div>
+        </div>
+
+        <div class="control-bar">
+            <div class="log-box" id="mission-log"></div>
+            <button class="btn" style="padding: 12px 40px; font-size: 1.1rem; width: auto; align-self: center;" onclick="Voyage.next()">NEXT STEP >></button>
+        </div>
+    </div>
+
+<script>
+/* =========================================
+   LOGIC ENGINE
+   ========================================= */
+const Engine = {
+    time: 0,
+    actors: {},
+    smokeInterval: null,
+    
+    // STEP 1: Boot System
+    bootSystem: function() {
+        document.getElementById('bootScreen').classList.remove('active');
+        document.getElementById('intro-layer').classList.remove('hidden');
+        const audio = document.getElementById('lab-music');
+        audio.volume = 0.3; audio.play().catch(e=>{});
+        setTimeout(() => {
+            document.getElementById('intro-layer').classList.add('hidden');
+            document.getElementById('titleScreen').classList.add('active');
+            this.startNumberedSmoke(); 
+        }, 7000);
+    },
+
+    // STEP 2: Timeline Background
+    startNumberedSmoke: function() {
+        const SYLLABUS = [
+            "1. TRAUMA", "2. BACTERIA", "3. PAMPs", "4. TLRs", "5. NF-κB", "6. PLA2",
+            "7. ARACHIDONIC", "8. COX", "9. 5-LOX", "10. HISTAMINE", "11. FACTOR XII", "12. BRADYKININ",
+            "13. VASODILATION", "14. STASIS", "15. MARGINATION", "16. SELECTIN", "17. ROLLING", "18. ICAM-1",
+            "19. INTEGRIN", "20. ADHESION", "21. DIAPEDESIS", "22. CHEMOTAXIS", "23. IgG", "24. C3b",
+            "25. PHAGOCYTOSIS", "26. HOCl", "27. APOPTOSIS", "28. PUS", "29. MACROPHAGE", "30. SCAR"
+        ];
+        
+        let storyIndex = 0; let angle = 0;
+        this.smokeInterval = setInterval(() => {
+            if(!document.getElementById('titleScreen').classList.contains('active')) { clearInterval(this.smokeInterval); return; }
+            const p = document.createElement('div'); p.className = 'story-particle';
+            p.innerText = SYLLABUS[storyIndex % SYLLABUS.length];
+            p.style.color = (storyIndex % 2 === 0) ? "var(--secondary-color)" : "var(--accent-color)";
+            storyIndex++;
+            
+            const cx = window.innerWidth / 2; const cy = window.innerHeight / 2; const spawnRadius = 450; 
+            const rad = angle * (Math.PI / 180);
+            p.style.left = (cx + Math.cos(rad) * spawnRadius) + 'px';
+            p.style.top = (cy + Math.sin(rad) * spawnRadius) + 'px';
+            p.style.setProperty('--tx', (Math.cos(rad) * 400) + 'px');
+            p.style.setProperty('--ty', (Math.sin(rad) * 400) + 'px');
+            p.style.setProperty('--rot', (Math.random() * 40 - 20) + 'deg');
+            document.getElementById('smoke-container').appendChild(p);
+            angle += 20; setTimeout(() => p.remove(), 25000); 
+        }, 700);
+    },
+
+    // STEP 3: Start Lab (The Void)
+    startLab: function() {
+        document.getElementById('titleScreen').classList.remove('active');
+        document.getElementById('labScreen').classList.add('active');
+        this.buildAnatomy();
+        this.log("System Initialized. Void State. Tissue construction pending...");
+        Voyage.step = -1; // Reset
+    },
+
+    buildAnatomy: function() {
+        const kRow = document.getElementById('keratin-row');
+        for(let i=0; i<40; i++) {
+            let d = document.createElement('div'); d.className='keratin-cell'; 
+            d.addEventListener('mouseenter', ()=>this.showTip('KERATINOCYTE', 'Protective barrier.'));
+            kRow.appendChild(d);
+        }
+        const bRow = document.getElementById('basal-row');
+        for(let i=0; i<30; i++) {
+            let d = document.createElement('div'); d.className='basal-cell'; 
+            d.addEventListener('mouseenter', ()=>this.showTip('BASAL CELL', 'Stem cell layer.'));
+            bRow.appendChild(d);
+        }
+        const eRow = document.getElementById('endothelium');
+        for(let i=0; i<15; i++) {
+            let d = document.createElement('div'); d.className='endo-cell'; d.id=`endo-${i}`;
+            d.addEventListener('mouseenter', ()=>this.showTip('ENDOTHELIUM', 'Vessel lining. Regulates diapedesis.'));
+            eRow.appendChild(d);
+        }
+    },
+
+    showTip: function(title, body) {
+        const t = document.getElementById('tooltip-panel');
+        t.style.display = 'block';
+        t.querySelector('.tt-head').innerText = title;
+        t.querySelector('.tt-body').innerText = body;
+        clearTimeout(this.tipTimeout);
+        this.tipTimeout = setTimeout(()=> t.style.display='none', 4000);
+    },
+
+    spawn: function(cls, top, left, txt, parentId='tissue-stage', tipTitle, tipBody) {
+        let d = document.createElement('div');
+        d.className = `cell ${cls}`;
+        d.style.top = top; d.style.left = left;
+        if(txt) d.innerText = txt;
+        if(tipTitle) d.addEventListener('mouseenter', ()=>this.showTip(tipTitle, tipBody));
+        document.getElementById(parentId).appendChild(d);
+        return d;
+    },
+
+    spawnLabel: function(text, top, left, color="#fff") {
+        let l = document.createElement('div');
+        l.className = 'bio-label'; l.innerText = text; l.style.top=top; l.style.left=left; l.style.color=color;
+        document.getElementById('tissue-stage').appendChild(l);
+    },
+
+    log: function(txt) {
+        this.time += 15;
+        let d = document.createElement('div'); 
+        d.className = "log-entry";
+        let min = Math.floor(this.time/60); let sec = this.time%60;
+        let ts = `[T+${min < 10 ? '0'+min : min}:${sec < 10 ? '0'+sec : sec}]`;
+        d.innerHTML = `<span class="timestamp">${ts}</span> ${txt}`;
+        document.getElementById('mission-log').prepend(d);
+    }
+};
+
+const Voyage = {
+    step: -1,
+    data: [
+        { id: 1, title: "PHASE 1: ANATOMY", log: "Epidermis, Dermis, and Vasculature established." },
+        { id: 2, title: "PHASE 2: SENTINELS", log: "Deploying Resident Cells: Mast, Macrophage, Dendritic." },
+        { id: 3, title: "STEP 1: TRAUMA", log: "Breach detected. Barrier compromised." },
+        { id: 4, title: "STEP 2: BACTERIA", log: "Pathogen entry confirmed." },
+        { id: 5, title: "STEP 3: PAMPs", log: "Pathogen Associated Molecular Patterns exposed." },
+        { id: 6, title: "STEP 4: TLRs", log: "Macrophage Toll-Like Receptors engage PAMPs." },
+        { id: 7, title: "STEP 5: NF-κB", log: "Nuclear Factor kappa-B activated in Macrophage." },
+        { id: 8, title: "STEP 6: PLA2", log: "Phospholipase A2 cleaves membrane lipids." },
+        { id: 9, title: "STEP 7: ARACHIDONIC ACID", log: "Arachidonic Acid released." },
+        { id: 10, title: "STEP 8: COX PATHWAY", log: "Cyclooxygenase generates Prostaglandins." },
+        { id: 11, title: "STEP 9: 5-LOX PATHWAY", log: "Lipoxygenase generates Leukotrienes." },
+        { id: 12, title: "STEP 10: HISTAMINE", log: "Mast Cell degranulation. Histamine release." },
+        { id: 13, title: "STEP 13: VASODILATION", log: "Vessel diameter increased (Rubor/Calor)." },
+        { id: 14, title: "STEP 14: STASIS", log: "Blood flow slows. Permeability increases (Tumor)." },
+        { id: 15, title: "STEP 15: MARGINATION", log: "Neutrophils drop from laminar flow." },
+        { id: 16, title: "STEP 16: SELECTIN", log: "Endothelium expresses P-Selectin." },
+        { id: 17, title: "STEP 17: ROLLING", log: "Sialyl Lewis X binds Selectin. Rolling adhesion." },
+        { id: 18, title: "STEP 18: ICAM-1", log: "Endothelial ICAM-1 upregulated." },
+        { id: 19, title: "STEP 19: INTEGRIN", log: "Neutrophil Integrin (LFA-1) activated to high affinity." },
+        { id: 20, title: "STEP 20: ADHESION", log: "Stable Adhesion (LFA-1 + ICAM-1)." },
+        { id: 21, title: "STEP 21: DIAPEDESIS", log: "Transmigration through endothelial gap." },
+        { id: 22, title: "STEP 22: CHEMOTAXIS", log: "Moving up the chemokine gradient (IL-8)." },
+        { id: 23, title: "STEP 23: IgG", log: "Antibodies coat bacteria." },
+        { id: 24, title: "STEP 24: C3b", log: "Complement C3b binds bacteria." },
+        { id: 25, title: "STEP 25: OPSONIZATION", log: "Target marked for phagocytosis." },
+        { id: 26, title: "STEP 26: PHAGOCYTOSIS", log: "Neutrophil engulfs bacteria into phagosome." },
+        { id: 27, title: "STEP 27: HOCl", log: "Oxidative Burst: Bleach generation." },
+        { id: 28, title: "STEP 28: APOPTOSIS", log: "Neutrophil programmed cell death." },
+        { id: 29, title: "STEP 29: PUS", log: "Formation of purulent exudate." },
+        { id: 30, title: "STEP 30: RESOLUTION", log: "Macrophages clear debris. Tissue heals." }
+    ],
+    next: function() {
+        this.step++;
+        if(this.step < this.data.length) {
+            const d = this.data[this.step];
+            document.getElementById('phase-display').innerText = d.id + ": " + d.title;
+            Engine.log(d.log);
+            Visuals.run(d.id);
+        }
+    }
+};
+
+const Visuals = {
+    run: function(id) {
+        if(id === 1) { // Anatomy
+            document.getElementById('layer-epi').style.opacity = 1;
+            document.getElementById('layer-vessel').style.opacity = 1;
+        }
+        if(id === 2) { // Sentinels
+            Engine.actors.mac = Engine.spawn('macrophage', '40%', '35%', 'MΦ', 'tissue-stage', 'MACROPHAGE', 'Sentinel.');
+            Engine.actors.mast = Engine.spawn('mast', '50%', '70%', 'MC', 'tissue-stage', 'MAST CELL', 'Histamine.');
+            Engine.actors.neu = Engine.spawn('neutrophil', '85%', '5%', 'N', 'tissue-stage', 'NEUTROPHIL', 'Responder.');
+            Engine.actors.mono = Engine.spawn('monocyte', '85%', '-15%', 'Mo', 'tissue-stage', 'MONOCYTE', 'MΦ Precursor.');
+            setTimeout(() => document.querySelectorAll('.cell').forEach(c => c.style.opacity = 1), 100);
+        }
+        if(id === 3) { // Trauma
+            document.getElementById('cut-path').style.opacity = 1;
+            document.getElementById('cut-path').style.width = "40px";
+        }
+        if(id === 4) { // Bacteria
+            for(let i=0; i<5; i++) {
+                setTimeout(() => {
+                    let b = Engine.spawn('bacterium', '-20px', '45%', '', 'tissue-stage', 'BACTERIA', 'Pathogen.');
+                    b.style.opacity = 1;
+                    setTimeout(() => b.style.top = (25 + i*5) + "%", 50);
+                }, i*200);
+            }
+        }
+        if(id === 5) { // PAMPs
+            document.querySelectorAll('.bacterium').forEach(b => {
+                b.style.boxShadow = "0 0 10px #0f0"; // Glow
+            });
+            Engine.spawnLabel("PAMPs EXPOSED", "20%", "50%", "#0f0");
+        }
+        if(id === 6) { // TLR Contact
+            const mac = Engine.actors.mac;
+            let tlr = document.createElement('div'); tlr.className = 'tlr-arm';
+            tlr.style.height = "0px"; tlr.style.left = "50%"; tlr.style.top = "10%";
+            tlr.style.display = "block"; tlr.style.transition = "all 1s";
+            mac.appendChild(tlr);
+            setTimeout(() => { tlr.style.height = "80px"; tlr.style.transform = "rotate(25deg)"; }, 100);
+        }
+        if(id === 7) { // NF-kB
+            Engine.actors.mac.style.borderColor = "#fff"; 
+            Engine.actors.mac.style.boxShadow = "0 0 20px #fff";
+            Engine.spawnLabel("NF-κB", "40%", "40%", "#fff");
+        }
+        if(id === 8) { // PLA2
+            Engine.spawnLabel("PLA2", "45%", "40%", "var(--accent-blue)");
+        }
+        if(id === 9) { // AA
+            const mac = Engine.actors.mac;
+            for(let i=0; i<5; i++) {
+                let m = document.createElement('div'); m.className='molecule chemokine'; // Reuse
+                m.style.top = mac.style.top; m.style.left = mac.style.left;
+                document.getElementById('tissue-stage').appendChild(m);
+                setTimeout(() => { m.style.opacity=1; m.style.top = (40+i*2)+"%"; m.style.left=(40+i*2)+"%"; }, 50);
+            }
+        }
+        if(id === 10) { // COX
+            Engine.spawnLabel("COX-2", "42%", "38%", "#f00");
+        }
+        if(id === 11) { // 5-LOX
+            Engine.spawnLabel("5-LOX", "38%", "38%", "#ff0");
+        }
+        if(id === 12) { // Histamine
+            const mast = Engine.actors.mast;
+            for(let i=0; i<8; i++) {
+                let h = document.createElement('div'); h.className='molecule histamine';
+                h.style.top = mast.style.top; h.style.left = mast.style.left;
+                document.getElementById('tissue-stage').appendChild(h);
+                setTimeout(() => { h.style.opacity=1; h.style.transition="all 1s"; h.style.top="90%"; h.style.left=(30+i*5)+"%"; }, 50);
+            }
+        }
+        if(id === 13) { // Vasodilation
+            document.querySelector('.vessel').style.height = "25%";
+        }
+        if(id === 14) { // Stasis
+            document.querySelectorAll('.endo-cell').forEach(c => c.style.marginRight="2px");
+        }
+        if(id === 15) { // Margination
+            Engine.actors.neu.style.transition = "top 1s";
+            Engine.actors.neu.style.top = "10%";
+        }
+        if(id === 16) { // Selectin
+            document.querySelectorAll('.endo-cell').forEach(c => {
+                c.style.borderTop = "2px solid yellow";
+            });
+        }
+        if(id === 17) { // Rolling
+            Engine.actors.neu.style.transition = "left 3s linear";
+            Engine.actors.neu.style.left = "40%";
+            Engine.actors.neu.style.transform = "rotate(360deg)";
+        }
+        if(id === 18) { // ICAM
+            document.querySelectorAll('.endo-cell')[5].style.backgroundColor = "var(--accent-blue)";
+        }
+        if(id === 19) { // Integrin
+            Engine.actors.neu.style.borderRadius = "30%"; // Change shape
+        }
+        if(id === 20) { // Adhesion
+            Engine.actors.neu.style.transform = "rotate(0deg) scale(1.1)";
+            Engine.actors.neu.style.borderColor = "var(--accent-blue)";
+        }
+        if(id === 21) { // Diapedesis
+            Engine.actors.neu.style.transition = "top 1s ease-in";
+            Engine.actors.neu.style.top = "30%";
+        }
+        if(id === 22) { // Chemotaxis
+            Engine.actors.neu.style.transition = "left 1s";
+            Engine.actors.neu.style.left = "42%";
+        }
+        if(id === 23) { // IgG
+            document.querySelectorAll('.bacterium').forEach(b => b.style.border = "1px solid white");
+        }
+        if(id === 24) { // C3b
+            document.querySelectorAll('.bacterium').forEach(b => b.style.border = "2px dashed white");
+        }
+        if(id === 25) { // Opsonization
+            Engine.spawnLabel("TAGGED", "28%", "45%", "#fff");
+        }
+        if(id === 26) { // Phagocytosis
+            Engine.actors.neu.style.width="80px"; Engine.actors.neu.style.height="80px";
+            document.querySelectorAll('.bacterium').forEach(b => b.style.opacity = 0);
+        }
+        if(id === 27) { // HOCl
+            Engine.actors.neu.style.backgroundColor = "#fff";
+            Engine.spawnLabel("BLEACH", "32%", "43%", "#000");
+        }
+        if(id === 28) { // Apoptosis
+            Engine.actors.neu.style.backgroundColor = "#555";
+        }
+        if(id === 29) { // Pus
+            Engine.actors.neu.style.backgroundColor = "#cddc39"; 
+            Engine.actors.neu.style.opacity = 0.6;
+            Engine.actors.neu.style.filter = "blur(2px)";
+        }
+        if(id === 30) { // Resolution
+            Engine.actors.neu.style.opacity = 0;
+            document.getElementById('cut-path').style.opacity = 0;
+            const mac = Engine.actors.mac;
+            mac.style.transition = "all 2s"; mac.style.left = "42%"; mac.style.top = "30%";
+        }
+    }
+};
+</script>
+</body>
+</html>
